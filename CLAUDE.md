@@ -42,21 +42,25 @@ app/
   page.tsx            # Home: hero, intro, services overview, newsletter
   about/page.tsx      # Beth's bio and philosophy cards
   services/page.tsx   # Service offerings with process steps
-  contact/page.tsx    # Contact form (renders <ContactForm />)
+  contact/page.tsx    # New-client inquiry (renders <ContactForm />)
+  contact/existing-client/page.tsx  # Existing-client job request (<JobRequestForm />) — BLO-37
   portfolio/page.tsx  # Project gallery — NOT linked in nav (see BLO-28)
   privacy-policy/     # Legal
   terms/              # Legal
   error.tsx           # Error boundary
   loading.tsx         # Loading state
   globals.css         # Tailwind layers + shadcn CSS variables (--ring is sage)
-  actions.ts          # Server actions: submitContactForm, subscribeToNewsletter
+  actions.ts          # Server actions: submitContactForm, submitJobRequest, subscribeToNewsletter
   sitemap.ts          # Auto-generated XML sitemap
 
 components/
   ui/                 # button, card, input, select, separator, sheet, textarea
   header.tsx          # Sticky nav, active-route indicator, mobile Sheet drawer
   footer.tsx          # Footer with nav links and social icons
-  contact-form.tsx    # Client component — 13 fields in 3 fieldsets
+  contact-form.tsx    # Client component — 13 fields in 3 fieldsets (new clients)
+  job-request-form.tsx  # Client component — 11 fields in 3 fieldsets (existing clients)
+  contact-tabs.tsx    # New client / Existing client switch shown on both contact pages
+  contact-info.tsx    # Email + location block shared by both contact pages
   newsletter-signup.tsx  # Client component — email capture
   service-card.tsx    # Icon + title + description display (left-aligned)
   testimonial-card.tsx   # Quote card — BUILT BUT NEVER RENDERED (see BLO-33)
@@ -86,6 +90,11 @@ scripts/
 5. `revalidatePath("/contact")` clears the route cache
 
 Newsletter signup follows the same pattern but writes to `subscribers` table (no email sent).
+
+Existing-client job requests (`/contact/existing-client`) follow the same pattern via
+`submitJobRequest`, writing to `client_job_requests` and emailing with the subject
+"Existing Client Request from …". New-client emails use "New Client Inquiry from …", so the
+two can be filtered apart in the inbox. Both return the same never-throw result shape.
 
 ### The action returns its errors — it never throws
 
@@ -137,6 +146,11 @@ are not inferred from `.env.local`.
 
 **`contact_messages`** — one row per contact form submission  
 Fields: `id`, `first_name`, `last_name`, `email`, `phone`, `street`, `city`, `state`, `zip`, `property_type`, `project_timeframe`, `budget_range`, `contact_method`, `message`, `created_at`
+
+**`client_job_requests`** — one row per existing-client job request (BLO-37)  
+Fields: `id`, `first_name`, `last_name`, `email`, `phone`, `contact_method`, `street`, `city`, `zip`, `request_type`, `timeframe`, `message`, `created_at`  
+Created by `npm run db:job-requests` (additive, re-runnable). **Never use `npm run db:setup` to
+add tables** — `create-tables.mjs` drops and rebuilds `contact_messages`.
 
 **`subscribers`** — newsletter email list  
 Fields: `id`, `email` (unique), `created_at`

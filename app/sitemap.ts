@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/services',
     '/portfolio',
     '/contact',
+    '/contact/existing-client',
   ]
 
   return routes.map(route => ({

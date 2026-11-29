@@ -21,6 +21,27 @@ export type ContactFormResult =
   | { success: true }
   | { success: false; error: string; fieldErrors?: ContactFormFieldErrors }
 
+/** Existing-client job request — a shorter form than the new-client inquiry. */
+export interface JobRequestFormData {
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  contactMethod: string
+  street: string
+  city: string
+  zip: string
+  requestType: string
+  timeframe: string
+  message: string
+}
+
+export type JobRequestFieldErrors = Partial<Record<keyof JobRequestFormData, string[]>>
+
+export type JobRequestResult =
+  | { success: true }
+  | { success: false; error: string; fieldErrors?: JobRequestFieldErrors }
+
 export interface ServiceItem {
   title: string
   description: string

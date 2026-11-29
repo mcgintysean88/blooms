@@ -1,25 +1,31 @@
-import type { ContactFormData } from "@/types"
+import type { ContactFormData, JobRequestFormData } from "@/types"
 
-export async function sendContactNotification(data: ContactFormData): Promise<void> {
+const FROM = "Blooms by Beth <noreply@bloomsbybethchs.com>"
+
+/** Form input goes into an HTML email body, so escape it. */
+function esc(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
+
+function table(rows: [string, string][]): string {
+  const body = rows
+    .map(([label, value]) => `<tr><td><strong>${label}</strong></td><td>${esc(value)}</td></tr>`)
+    .join("\n      ")
+  return `<table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px;">
+      ${body}
+    </table>`
+}
+
+async function send(opts: { replyTo: string; subject: string; html: string }): Promise<void> {
   const resendApiKey = process.env.RESEND_API_KEY
   const notificationEmail = process.env.NOTIFICATION_EMAIL
 
   if (!resendApiKey || !notificationEmail) return
-
-  const html = `
-    <h2>New Contact Form Submission — Blooms by Beth</h2>
-    <table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px;">
-      <tr><td><strong>Name</strong></td><td>${data.firstName} ${data.lastName}</td></tr>
-      <tr><td><strong>Email</strong></td><td>${data.email}</td></tr>
-      <tr><td><strong>Phone</strong></td><td>${data.phone}</td></tr>
-      <tr><td><strong>Address</strong></td><td>${data.street}, ${data.city}, ${data.state} ${data.zip}</td></tr>
-      <tr><td><strong>Property Type</strong></td><td>${data.propertyType}</td></tr>
-      <tr><td><strong>Timeframe</strong></td><td>${data.projectTimeframe}</td></tr>
-      <tr><td><strong>Budget</strong></td><td>${data.budgetRange}</td></tr>
-      <tr><td><strong>Preferred Contact</strong></td><td>${data.contactMethod}</td></tr>
-      <tr><td><strong>Message</strong></td><td>${data.message}</td></tr>
-    </table>
-  `
 
   await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -28,11 +34,56 @@ export async function sendContactNotification(data: ContactFormData): Promise<vo
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "Blooms by Beth <noreply@bloomsbybethchs.com>",
+      from: FROM,
       to: [notificationEmail],
-      reply_to: data.email,
-      subject: `New Inquiry from ${data.firstName} ${data.lastName}`,
-      html,
+      reply_to: opts.replyTo,
+      subject: opts.subject,
+      html: opts.html,
     }),
+  })
+}
+
+export async function sendContactNotification(data: ContactFormData): Promise<void> {
+  const html = `
+    <h2>New Client Inquiry — Blooms by Beth</h2>
+    ${table([
+      ["Name", `${data.firstName} ${data.lastName}`],
+      ["Email", data.email],
+      ["Phone", data.phone],
+      ["Address", `${data.street}, ${data.city}, ${data.state} ${data.zip}`],
+      ["Property Type", data.propertyType],
+      ["Timeframe", data.projectTimeframe],
+      ["Budget", data.budgetRange],
+      ["Preferred Contact", data.contactMethod],
+      ["Message", data.message],
+    ])}
+  `
+
+  await send({
+    replyTo: data.email,
+    subject: `New Client Inquiry from ${data.firstName} ${data.lastName}`,
+    html,
+  })
+}
+
+export async function sendJobRequestNotification(data: JobRequestFormData): Promise<void> {
+  const html = `
+    <h2>Existing Client Job Request — Blooms by Beth</h2>
+    ${table([
+      ["Name", `${data.firstName} ${data.lastName}`],
+      ["Email", data.email],
+      ["Phone", data.phone],
+      ["Preferred Contact", data.contactMethod],
+      ["Service Address", `${data.street}, ${data.city} ${data.zip}`],
+      ["Request", data.requestType],
+      ["Timing", data.timeframe],
+      ["Details", data.message],
+    ])}
+  `
+
+  await send({
+    replyTo: data.email,
+    subject: `Existing Client Request from ${data.firstName} ${data.lastName}: ${data.requestType}`,
+    html,
   })
 }

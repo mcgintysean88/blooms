@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "db:setup": "node scripts/create-tables.mjs"
+    "db:setup": "node scripts/create-tables.mjs",
+    "db:job-requests": "node scripts/create-job-requests-table.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
